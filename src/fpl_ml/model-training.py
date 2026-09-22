@@ -6,7 +6,14 @@ from scipy.stats import spearmanr
 from sklearn.metrics import r2_score, mean_absolute_error
 from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import RandomForestRegressor
+from urllib.request import urlopen
+import json
 
+#base url for all endpoints
+base_url = 'https://fantasy.premierleague.com/api/'
+#load the data from api
+response = urlopen(base_url+'bootstrap-static/')
+data = json.loads(response.read())
 #Functions
 def rmse(predictions, targets):
     return np.sqrt(np.mean(np.square(predictions-targets)))
@@ -16,15 +23,24 @@ def save_model_stats(predictions, targets, model_name):
     model_r2 = r2_score(targets, predictions)
     model_mae = mean_absolute_error(targets, predictions)
     rho, p_value = return_spearman_r(predictions, targets)
-
+    # load the data from api
+    response = urlopen(base_url + 'bootstrap-static/')
+    data = json.loads(response.read())
+    current_gw = next(
+        event for event in data['events']
+        if event['is_current']
+    )
+    round_num = current_gw['id']
     results = pd.DataFrame([{
         "model_name": model_name,
         "mae": model_mae,
         "rmse": model_rmse,
         "r2": model_r2,
         "rho": rho,
-        "p_value": p_value
+        "p_value": p_value,
+        "round": round_num
     }])
+
 
     results.to_csv(
         'results/model_performance.csv',
