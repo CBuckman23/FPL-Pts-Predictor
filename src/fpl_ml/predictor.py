@@ -15,8 +15,9 @@ base_url = 'https://fantasy.premierleague.com/api/'
 response = urlopen(f'{base_url}bootstrap-static/')
 data = json.loads(response.read())
 
-players_df = pd.DataFrame(data['elements'])[['id', 'web_name', 'element_type']]
-
+players_df = pd.DataFrame(data['elements'])[['id', 'web_name', 'element_type', 'minutes']]
+players_df = players_df.loc[players_df['minutes']>45]
+players_df = players_df.drop(columns=['minutes'])
 #Load detailed data (Fixtures & history)
 fixture_list =[]
 history_list = []
