@@ -1,0 +1,91 @@
+from urllib.request import urlopen
+import json
+import numpy as np
+import pandas as pd
+import joblib
+
+player_id = '1'
+
+#Current player data
+#Player history
+#Fixture info
+#base url for all endpoints
+base_url = 'https://fantasy.premierleague.com/api/'
+#load the data from api
+response = urlopen(f'{base_url}bootstrap-static/')
+data = json.loads(response.read())
+
+players_df = pd.DataFrame(data['elements'])[['id', 'web_name', 'element_type']]
+
+#Load detailed data (Fixtures & history)
+fixture_list =[]
+history_list = []
+for id_num in players_df['id']:
+    response = urlopen(f'{base_url}element-summary/{id_num}/')
+    data = json.loads(response.read())
+    if len(data['history'])>=2:
+        history_list.append(data['history'][-2])
+        history_list.append(data['history'][-1])
+        fixture_list.append(data['fixtures'][0])
+player_fixture_df = pd.DataFrame(fixture_list)
+player_fixture_df = player_fixture_df[['is_home', 'difficulty']]
+player_history_df = pd.DataFrame(history_list)
+
+total_points_2_list = []
+ict_2_list = []
+expected_goal_involvements_2_list = []
+expected_goals_conceded_2_list = []
+minutes_2_list = []
+
+for _,row in player_history_df.iterrows():
+    game_2_row = (player_history_df.loc[(player_history_df['element']==row['element']) & (player_history_df['round']==(row['round']+1))])
+
+    try:
+        total_points_2_list.append(game_2_row.iloc[0]['total_points'])
+        ict_2_list.append(game_2_row.iloc[0]['ict_index'])
+        expected_goal_involvements_2_list.append(game_2_row.iloc[0]['expected_goal_involvements'])
+        expected_goals_conceded_2_list.append(game_2_row.iloc[0]['expected_goals_conceded'])
+        minutes_2_list.append(game_2_row.iloc[0]['minutes'])
+
+    except:
+        total_points_2_list.append(np.nan)
+        ict_2_list.append(np.nan)
+        expected_goal_involvements_2_list.append(np.nan)
+        expected_goals_conceded_2_list.append(np.nan)
+        minutes_2_list.append(np.nan)
+
+player_history_df['total_points_2'] = total_points_2_list
+player_history_df['ict_index_2'] = ict_2_list
+player_history_df['expected_goal_involvements_2'] = expected_goal_involvements_2_list
+player_history_df['expected_goals_conceded_2'] = expected_goals_conceded_2_list
+player_history_df['minutes_2'] = minutes_2_list
+
+player_history_df.dropna(subset=['total_points_2'], inplace=True, axis=0)
+player_data_df = player_history_df.merge(players_df, left_on='element', right_on='id', how='inner')
+player_data_df = player_data_df.merge(player_fixture_df, left_index=True, right_index = True, how='inner')
+player_data_df.rename(columns = {'is_home': 'target_was_home', 'difficulty':'target_fdr'}, inplace = True)
+player_data_df = player_data_df[['element', 'web_name', 'element_type', 'total_points', 'total_points_2', 'minutes', 'minutes_2',
+                                   'ict_index', 'ict_index_2', 'expected_goal_involvements',
+                                   'expected_goal_involvements_2', 'expected_goals_conceded', 'expected_goals_conceded_2',
+                                   'target_was_home', 'target_fdr']]
+inputs = player_data_df.drop(columns={'element', 'web_name'})
+numeric_columns = ['total_points', 'total_points_2', 'minutes', 'minutes_2',
+                                   'ict_index', 'ict_index_2', 'expected_goal_involvements',
+                                   'expected_goal_involvements_2', 'expected_goals_conceded', 'expected_goals_conceded_2']
+#Scale, encode
+scaler = joblib.load('scaler_encoder/scaler.joblib')
+inputs[numeric_columns] = scaler.transform(inputs[numeric_columns])
+encoder = joblib.load('scaler_encoder/encoder.joblib')
+
+home_away_codes = {True:1, False:0}
+inputs['target_was_home']=inputs['target_was_home'].map(home_away_codes)
+
+encoded_cols = list(encoder.get_feature_names_out(['element_type']))
+inputs[encoded_cols]= encoder.transform(inputs[['element_type']])
+inputs.drop(columns=['element_type'], inplace=True)
+#Make predictions
+model = joblib.load('models/initial_ran_for.joblib')
+predictions = model.predict(inputs)
+players_df['predicted_score'] = list(predictions) + [0]*(len(players_df.index)-len(predictions))
+players_df.sort_values('predicted_score', inplace=True, ascending=False)
+print(players_df.head(20))
