@@ -10,7 +10,7 @@ data_splits_path = project_root/"data"/"splits"
 data_raw_path = project_root/"data"/"raw"
 initial_model_path = data_splits_path/"initial_model"
 initial_model_path.mkdir(parents=True, exist_ok=True)
-position_model_path = project_root/"position_model"
+position_model_path = data_splits_path/"position_models"
 gk_model_path = position_model_path/"gk_model"
 gk_model_path.mkdir(parents=True, exist_ok=True)
 def_model_path = position_model_path/"def_model"
