@@ -5,7 +5,13 @@ import numpy as np
 import pandas as pd
 from sklearn.preprocessing import MinMaxScaler
 from sklearn.preprocessing import OneHotEncoder
+from pathlib import Path
 import joblib
+
+#Set up project root
+project_root = Path(__file__).resolve().parents[2]
+
+
 
 #base url for all endpoints
 base_url = 'https://fantasy.premierleague.com/api/'
@@ -137,8 +143,12 @@ numeric_cols = ['total_points', 'total_points_2', 'minutes', 'minutes_2', 'ict_i
 categoric_cols =['target_was_home', 'element_type']
 
 #Scale the numeric features
+scaler_path = project_root/"scaler_encoder"/"scaler.joblib"
+scaler_path.parent.mkdir(parents=True, exist_ok=True) #Makes the directories if they dont exist
+
 scaler = MinMaxScaler().fit(train_inputs[numeric_cols])
-joblib.dump(scaler, 'scaler_encoder/scaler.joblib') # Save the scaler
+joblib.dump(scaler, scaler_path) # Save the scaler
+
 train_inputs[numeric_cols]= scaler.transform(train_inputs[numeric_cols])
 val_inputs[numeric_cols]= scaler.transform(val_inputs[numeric_cols])
 
@@ -149,19 +159,28 @@ train_inputs['target_was_home']=train_inputs['target_was_home'].map(home_away_co
 val_inputs['target_was_home']=val_inputs['target_was_home'].map(home_away_codes)
 
 #Encode the positions using one hot encoding
+encoder_path = project_root/"scaler_encoder"/"encoder.joblib"
+encoder_path.parent.mkdir(parents=True, exist_ok=True) #Makes the directories if they don't exist
+
 encoder = OneHotEncoder(sparse_output=False, handle_unknown='ignore').fit(train_inputs[['element_type']])
-joblib.dump(encoder, 'scaler_encoder/encoder.joblib')
+joblib.dump(encoder, encoder_path)
 encoded_cols = list(encoder.get_feature_names_out(['element_type']))
 train_inputs[encoded_cols]= encoder.transform(train_inputs[['element_type']])
 val_inputs[encoded_cols]= encoder.transform(val_inputs[['element_type']])
 
 #Create dataframe with scaled features by merging inputs and targets
+data_splits_path = project_root/"data"/"splits"
+data_splits_path.mkdir(parents=True, exist_ok=True)
+
+data_raw_path = project_root/"data"/"raw"
+data_raw_path.mkdir(parents=True, exist_ok=True)
+
 train_df = train_inputs.merge(train_targets, how = 'inner', left_index=True, right_index=True)
 val_df =  val_inputs.merge(val_targets, how = 'inner', left_index=True, right_index=True)
 #Save inputs and targets dataframes as parquet
-train_inputs.to_parquet('data/splits/train-inputs.parquet')
-val_inputs.to_parquet('data/splits/val-inputs.parquet')
-train_df.to_parquet('data/raw/train-df.parquet')
-val_df.to_parquet('data/raw/val-df.parquet')
-pd.DataFrame(train_targets).to_parquet('data/splits/train-targets.parquet', index = False)
-pd.DataFrame(val_targets).to_parquet('data/splits/val-targets.parquet', index = False)
+train_inputs.to_parquet(data_splits_path/'train-inputs.parquet')
+val_inputs.to_parquet(data_splits_path/'val-inputs.parquet')
+train_df.to_parquet(data_raw_path/'train-df.parquet')
+val_df.to_parquet(data_raw_path/'val-df.parquet')
+pd.DataFrame(train_targets).to_parquet(data_splits_path/'train-targets.parquet', index = False)
+pd.DataFrame(val_targets).to_parquet(data_splits_path/'val-targets.parquet', index = False)
