@@ -14,6 +14,26 @@ base_url = 'https://fantasy.premierleague.com/api/'
 #load the data from api
 response = urlopen(base_url+'bootstrap-static/')
 data = json.loads(response.read())
+
+#Set up project root
+project_root = Path(__file__).resolve().parents[2]
+
+#Make directories to save the processed features to
+data_splits_path = project_root/"data"/"splits"
+initial_model_path = data_splits_path/"initial_model"
+
+position_model_path = data_splits_path/"position_models"
+
+gk_model_path = position_model_path/"gk_model"
+
+def_model_path = position_model_path/"def_model"
+
+mid_model_path = position_model_path/"mid_model"
+
+fwd_model_path = position_model_path/"fwd_model"
+
+
+
 #Functions
 def rmse(predictions, targets):
     return np.sqrt(np.mean(np.square(predictions-targets)))
@@ -43,9 +63,9 @@ def save_model_stats(predictions, targets, model_name):
 
 
     results.to_csv(
-        'results/model_performance.csv',
+        project_root/'results/model_performance.csv',
         mode = 'a',
-        header = not Path('results/model_performance.csv').exists(),
+        header = not Path(Path(__file__).resolve().parents[2]/'results/model_performance.csv').exists(),
         index = False
     )
 
@@ -59,34 +79,34 @@ def return_spearman_r(predictions, targets):
     return rho, p_value
 
 #Load inputs and targets from parquet files
-baseline_val_inputs = pd.read_parquet('data/splits/val-inputs.parquet')
-baseline_train_targets = pd.Series(pd.read_parquet('data/splits/train-targets.parquet')['target_points'])
-baseline_val_targets = pd.Series(pd.read_parquet('data/splits/val-targets.parquet')['target_points'])
+baseline_val_inputs = pd.read_parquet(data_splits_path/'val-inputs.parquet')
+baseline_train_targets = pd.Series(pd.read_parquet(data_splits_path/'train-targets.parquet')['target_points'])
+baseline_val_targets = pd.Series(pd.read_parquet(data_splits_path/'val-targets.parquet')['target_points'])
 
-initial_train_inputs = pd.read_parquet('data/splits/initial-model/initial_train_inputs.parquet')
-initial_val_inputs = pd.read_parquet('data/splits/initial-model/initial_val_inputs.parquet')
-initial_train_targets = pd.Series(pd.read_parquet('data/splits/train-targets.parquet')['target_points'])
-initial_val_targets = pd.Series(pd.read_parquet('data/splits/val-targets.parquet')['target_points'])
+initial_train_inputs = pd.read_parquet(initial_model_path/'initial_train_inputs.parquet')
+initial_val_inputs = pd.read_parquet(initial_model_path/'initial_val_inputs.parquet')
+initial_train_targets = pd.Series(pd.read_parquet(data_splits_path/'train-targets.parquet')['target_points'])
+initial_val_targets = pd.Series(pd.read_parquet(data_splits_path/'val-targets.parquet')['target_points'])
 
-gk_train_inputs = pd.read_parquet('data/splits/position-models/gk_train_inputs.parquet')
-gk_train_targets = pd.Series(pd.read_parquet('data/splits/position-models/gk_train_targets.parquet')['target_points'])
-gk_val_inputs = pd.read_parquet('data/splits/position-models/gk_val_inputs.parquet')
-gk_val_targets = pd.Series(pd.read_parquet('data/splits/position-models/gk_val_targets.parquet')['target_points'])
+gk_train_inputs = pd.read_parquet(gk_model_path/'gk_train_inputs.parquet')
+gk_train_targets = pd.Series(pd.read_parquet(gk_model_path/'gk_train_targets.parquet')['target_points'])
+gk_val_inputs = pd.read_parquet(gk_model_path/'gk_val_inputs.parquet')
+gk_val_targets = pd.Series(pd.read_parquet(gk_model_path/'gk_val_targets.parquet')['target_points'])
 
-def_train_inputs = pd.read_parquet('data/splits/position-models/def_train_inputs.parquet')
-def_train_targets = pd.Series(pd.read_parquet('data/splits/position-models/def_train_targets.parquet')['target_points'])
-def_val_inputs = pd.read_parquet('data/splits/position-models/def_val_inputs.parquet')
-def_val_targets = pd.Series(pd.read_parquet('data/splits/position-models/def_val_targets.parquet')['target_points'])
+def_train_inputs = pd.read_parquet(def_model_path/'def_train_inputs.parquet')
+def_train_targets = pd.Series(pd.read_parquet(def_model_path/'def_train_targets.parquet')['target_points'])
+def_val_inputs = pd.read_parquet(def_model_path/'def_val_inputs.parquet')
+def_val_targets = pd.Series(pd.read_parquet(def_model_path/'def_val_targets.parquet')['target_points'])
 
-mid_train_inputs = pd.read_parquet('data/splits/position-models/mid_train_inputs.parquet')
-mid_train_targets = pd.Series(pd.read_parquet('data/splits/position-models/mid_train_targets.parquet')['target_points'])
-mid_val_inputs = pd.read_parquet('data/splits/position-models/mid_val_inputs.parquet')
-mid_val_targets = pd.Series(pd.read_parquet('data/splits/position-models/mid_val_targets.parquet')['target_points'])
+mid_train_inputs = pd.read_parquet(mid_model_path/'mid_train_inputs.parquet')
+mid_train_targets = pd.Series(pd.read_parquet(mid_model_path/'mid_train_targets.parquet')['target_points'])
+mid_val_inputs = pd.read_parquet(mid_model_path/'mid_val_inputs.parquet')
+mid_val_targets = pd.Series(pd.read_parquet(mid_model_path/'mid_val_targets.parquet')['target_points'])
 
-fwd_train_inputs = pd.read_parquet('data/splits/position-models/fwd_train_inputs.parquet')
-fwd_train_targets = pd.Series(pd.read_parquet('data/splits/position-models/fwd_train_targets.parquet')['target_points'])
-fwd_val_inputs = pd.read_parquet('data/splits/position-models/fwd_val_inputs.parquet')
-fwd_val_targets = pd.Series(pd.read_parquet('data/splits/position-models/fwd_val_targets.parquet')['target_points'])
+fwd_train_inputs = pd.read_parquet(fwd_model_path/'fwd_train_inputs.parquet')
+fwd_train_targets = pd.Series(pd.read_parquet(fwd_model_path/'fwd_train_targets.parquet')['target_points'])
+fwd_val_inputs = pd.read_parquet(fwd_model_path/'fwd_val_inputs.parquet')
+fwd_val_targets = pd.Series(pd.read_parquet(fwd_model_path/'fwd_val_targets.parquet')['target_points'])
 
 #Baseline models
 baseline_predictions_mean = [baseline_train_targets.mean()]*len(baseline_val_targets) #Baseline is just predicting the mean
@@ -98,37 +118,41 @@ save_model_stats(baseline_predictions_last_week,baseline_targets, 'baseline_last
 
 #Train models
 
+models_path=project_root/'models'
+models_path.mkdir(parents=True, exist_ok=True)
+models_position_models_path = models_path/'position_models'
+models_position_models_path.mkdir(parents=True, exist_ok=True)
 #Initial decision tree model
 
 
 initial_dec_tree = DecisionTreeRegressor(max_depth=2, random_state=42).fit(initial_train_inputs, initial_train_targets)
 initial_dec_tree_val_preds = initial_dec_tree.predict(initial_val_inputs)
 save_model_stats(initial_dec_tree_val_preds, initial_val_targets, 'initial_dec_tree')
-joblib.dump(initial_dec_tree, 'models/initial_dec_tree.joblib')
+joblib.dump(initial_dec_tree, models_path/'initial_dec_tree.joblib')
 
 #Initial random forest model
 initial_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(initial_train_inputs, initial_train_targets)
 initial_ran_for_val_preds = initial_ran_for.predict(initial_val_inputs)
 save_model_stats(initial_ran_for_val_preds, initial_val_targets, 'initial_ran_for')
-joblib.dump(initial_ran_for, 'models/initial_ran_for.joblib')
+joblib.dump(initial_ran_for, models_path/'initial_ran_for.joblib')
 
 #Position models
 gk_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(gk_train_inputs, gk_train_targets)
 gk_ran_for_val_preds = gk_ran_for.predict(gk_val_inputs)
 save_model_stats(gk_ran_for_val_preds, gk_val_targets, 'gk_ran_for')
-joblib.dump(gk_ran_for, 'models/gk_ran_for.joblib')
+joblib.dump(gk_ran_for, models_position_models_path/'gk_ran_for.joblib')
 
 def_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(def_train_inputs, def_train_targets)
 def_ran_for_val_preds = def_ran_for.predict(def_val_inputs)
 save_model_stats(def_ran_for_val_preds, def_val_targets, 'def_ran_for')
-joblib.dump(def_ran_for, 'models/def_ran_for.joblib')
+joblib.dump(def_ran_for, models_position_models_path/'def_ran_for.joblib')
 
 mid_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(mid_train_inputs, mid_train_targets)
 mid_ran_for_val_preds = mid_ran_for.predict(mid_val_inputs)
 save_model_stats(mid_ran_for_val_preds, mid_val_targets, 'mid_ran_for')
-joblib.dump(mid_ran_for, 'models/mid_ran_for.joblib')
+joblib.dump(mid_ran_for, models_position_models_path/'mid_ran_for.joblib')
 
 fwd_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(fwd_train_inputs, fwd_train_targets)
 fwd_ran_for_val_preds = fwd_ran_for.predict(fwd_val_inputs)
 save_model_stats(fwd_ran_for_val_preds, fwd_val_targets, 'fwd_ran_for')
-joblib.dump(fwd_ran_for, 'models/fwd_ran_for.joblib')
+joblib.dump(fwd_ran_for, models_position_models_path/'fwd_ran_for.joblib')
