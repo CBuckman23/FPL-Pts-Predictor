@@ -5,6 +5,7 @@ import pandas as pd
 import joblib
 from pathlib import Path
 
+pd.set_option('display.max_columns', None)
 
 
 player_id = '1'
