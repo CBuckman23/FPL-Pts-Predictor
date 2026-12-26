@@ -5,6 +5,8 @@ description = ""
 authors = [
     {name = "Your Name",email = "you@example.com"}
 ]
+[tool.poetry]
+package-mode = false
 requires-python = ">=3.12"
 dependencies = [
     "pandas (>=3.0.6,<4.0.0)",
