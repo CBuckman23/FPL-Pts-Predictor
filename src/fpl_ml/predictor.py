@@ -3,6 +3,9 @@ import json
 import numpy as np
 import pandas as pd
 import joblib
+from pathlib import Path
+
+
 
 player_id = '1'
 
@@ -15,7 +18,7 @@ base_url = 'https://fantasy.premierleague.com/api/'
 response = urlopen(f'{base_url}bootstrap-static/')
 data = json.loads(response.read())
 
-players_df = pd.DataFrame(data['elements'])[['id', 'web_name', 'element_type', 'minutes']]
+players_df = pd.DataFrame(data['elements'])[['id', 'first_name', 'second_name', 'element_type', 'minutes']]
 players_df = players_df.loc[players_df['minutes']>45]
 players_df = players_df.drop(columns=['minutes'])
 #Load detailed data (Fixtures & history)
@@ -65,18 +68,23 @@ player_history_df.dropna(subset=['total_points_2'], inplace=True, axis=0)
 player_data_df = player_history_df.merge(players_df, left_on='element', right_on='id', how='inner')
 player_data_df = player_data_df.merge(player_fixture_df, left_index=True, right_index = True, how='inner')
 player_data_df.rename(columns = {'is_home': 'target_was_home', 'difficulty':'target_fdr'}, inplace = True)
-player_data_df = player_data_df[['element', 'web_name', 'element_type', 'total_points', 'total_points_2', 'minutes', 'minutes_2',
+player_data_df = player_data_df[['element', 'first_name', 'second_name', 'element_type', 'total_points', 'total_points_2', 'minutes', 'minutes_2',
                                    'ict_index', 'ict_index_2', 'expected_goal_involvements',
                                    'expected_goal_involvements_2', 'expected_goals_conceded', 'expected_goals_conceded_2',
                                    'target_was_home', 'target_fdr']]
-inputs = player_data_df.drop(columns={'element', 'web_name'})
+inputs = player_data_df.drop(columns={'element', 'first_name', 'second_name'})
 numeric_columns = ['total_points', 'total_points_2', 'minutes', 'minutes_2',
                                    'ict_index', 'ict_index_2', 'expected_goal_involvements',
                                    'expected_goal_involvements_2', 'expected_goals_conceded', 'expected_goals_conceded_2']
 #Scale, encode
-scaler = joblib.load('scaler_encoder/scaler.joblib')
+#Set up project root
+project_root = Path(__file__).resolve().parents[2]
+scaler_path = project_root/"scaler_encoder"
+scaler = joblib.load(scaler_path/'scaler.joblib')
+models_path = project_root/"models"
+
 inputs[numeric_columns] = scaler.transform(inputs[numeric_columns])
-encoder = joblib.load('scaler_encoder/encoder.joblib')
+encoder = joblib.load(scaler_path/'encoder.joblib')
 
 home_away_codes = {True:1, False:0}
 inputs['target_was_home']=inputs['target_was_home'].map(home_away_codes)
@@ -85,7 +93,7 @@ encoded_cols = list(encoder.get_feature_names_out(['element_type']))
 inputs[encoded_cols]= encoder.transform(inputs[['element_type']])
 inputs.drop(columns=['element_type'], inplace=True)
 #Make predictions
-model = joblib.load('models/initial_ran_for.joblib')
+model = joblib.load(models_path/'initial_ran_for.joblib')
 predictions = model.predict(inputs)
 players_df['predicted_score'] = list(predictions) + [0]*(len(players_df.index)-len(predictions))
 players_df.sort_values('predicted_score', inplace=True, ascending=False)
