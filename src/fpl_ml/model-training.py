@@ -8,6 +8,7 @@ from sklearn.tree import DecisionTreeRegressor
 from sklearn.ensemble import RandomForestRegressor
 from urllib.request import urlopen
 import json
+import datetime
 
 #base url for all endpoints
 base_url = 'https://fantasy.premierleague.com/api/'
@@ -39,6 +40,7 @@ def rmse(predictions, targets):
     return np.sqrt(np.mean(np.square(predictions-targets)))
 
 def save_model_stats(predictions, targets, model_name):
+    date_time= datetime.datetime.now()
     model_rmse = rmse(predictions, targets)
     model_r2 = r2_score(targets, predictions)
     model_mae = mean_absolute_error(targets, predictions)
@@ -58,7 +60,8 @@ def save_model_stats(predictions, targets, model_name):
         "r2": model_r2,
         "rho": rho,
         "p_value": p_value,
-        "round": round_num
+        "round": round_num,
+        "Date/Time":date_time
     }])
 
 
