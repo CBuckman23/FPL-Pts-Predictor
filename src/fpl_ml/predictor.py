@@ -93,8 +93,9 @@ inputs['target_was_home']=inputs['target_was_home'].map(home_away_codes)
 encoded_cols = list(encoder.get_feature_names_out(['element_type']))
 inputs[encoded_cols]= encoder.transform(inputs[['element_type']])
 inputs.drop(columns=['element_type'], inplace=True)
+
 #Make predictions
-model = joblib.load(models_path/'initial_ran_for.joblib')
+model = joblib.load(models_path/'base_models'/'initial_model_depth4.joblib')
 predictions = model.predict(inputs)
 players_df['predicted_score'] = list(predictions) + [0]*(len(players_df.index)-len(predictions))
 players_df.sort_values('predicted_score', inplace=True, ascending=False)
