@@ -81,6 +81,13 @@ def return_spearman_r(predictions, targets):
         rho, p_value = np.nan, np.nan
     return rho, p_value
 
+def train_model(name, depth, n_estimators, train_inputs, train_targets, val_inputs, val_targets, path):
+    model=RandomForestRegressor(max_depth=depth, n_estimators=n_estimators, random_state=42).fit(train_inputs, train_targets)
+    model_val_preds=model.predict(val_inputs)
+    save_model_stats(model_val_preds, val_targets, name)
+    joblib.dump(model, path)
+
+
 #Load inputs and targets from parquet files
 baseline_val_inputs = pd.read_parquet(data_splits_path/'val-inputs.parquet')
 baseline_train_targets = pd.Series(pd.read_parquet(data_splits_path/'train-targets.parquet')['target_points'])
@@ -116,8 +123,8 @@ baseline_predictions_mean = [baseline_train_targets.mean()]*len(baseline_val_tar
 baseline_predictions_last_week = baseline_val_inputs['total_points_2']
 baseline_targets = baseline_val_targets
 
-save_model_stats(baseline_predictions_mean, baseline_targets, 'baseline_mean')
-save_model_stats(baseline_predictions_last_week,baseline_targets, 'baseline_last_week')
+#save_model_stats(baseline_predictions_mean, baseline_targets, 'baseline_mean')
+#save_model_stats(baseline_predictions_last_week,baseline_targets, 'baseline_last_week')
 
 #Train models
 
@@ -128,34 +135,38 @@ models_position_models_path.mkdir(parents=True, exist_ok=True)
 #Initial decision tree model
 
 
-initial_dec_tree = DecisionTreeRegressor(max_depth=2, random_state=42).fit(initial_train_inputs, initial_train_targets)
-initial_dec_tree_val_preds = initial_dec_tree.predict(initial_val_inputs)
-save_model_stats(initial_dec_tree_val_preds, initial_val_targets, 'initial_dec_tree')
-joblib.dump(initial_dec_tree, models_path/'initial_dec_tree.joblib')
+#initial_dec_tree = DecisionTreeRegressor(max_depth=2, random_state=42).fit(initial_train_inputs, initial_train_targets)
+#initial_dec_tree_val_preds = initial_dec_tree.predict(initial_val_inputs)
+#save_model_stats(initial_dec_tree_val_preds, initial_val_targets, 'initial_dec_tree')
+#joblib.dump(initial_dec_tree, models_path/'initial_dec_tree.joblib')
 
 #Initial random forest model
-initial_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(initial_train_inputs, initial_train_targets)
-initial_ran_for_val_preds = initial_ran_for.predict(initial_val_inputs)
-save_model_stats(initial_ran_for_val_preds, initial_val_targets, 'initial_ran_for')
-joblib.dump(initial_ran_for, models_path/'initial_ran_for.joblib')
+#initial_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(initial_train_inputs, initial_train_targets)
+#initial_ran_for_val_preds = initial_ran_for.predict(initial_val_inputs)
+#save_model_stats(initial_ran_for_val_preds, initial_val_targets, 'initial_ran_for')
+#joblib.dump(initial_ran_for, models_path/'initial_ran_for.joblib')
 
 #Position models
-gk_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(gk_train_inputs, gk_train_targets)
-gk_ran_for_val_preds = gk_ran_for.predict(gk_val_inputs)
-save_model_stats(gk_ran_for_val_preds, gk_val_targets, 'gk_ran_for')
-joblib.dump(gk_ran_for, models_position_models_path/'gk_ran_for.joblib')
+#gk_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(gk_train_inputs, gk_train_targets)
+#gk_ran_for_val_preds = gk_ran_for.predict(gk_val_inputs)
+#save_model_stats(gk_ran_for_val_preds, gk_val_targets, 'gk_ran_for')
+#joblib.dump(gk_ran_for, models_position_models_path/'gk_ran_for.joblib')
 
-def_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(def_train_inputs, def_train_targets)
-def_ran_for_val_preds = def_ran_for.predict(def_val_inputs)
-save_model_stats(def_ran_for_val_preds, def_val_targets, 'def_ran_for')
-joblib.dump(def_ran_for, models_position_models_path/'def_ran_for.joblib')
+#def_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(def_train_inputs, def_train_targets)
+#def_ran_for_val_preds = def_ran_for.predict(def_val_inputs)
+#save_model_stats(def_ran_for_val_preds, def_val_targets, 'def_ran_for')
+#joblib.dump(def_ran_for, models_position_models_path/'def_ran_for.joblib')
 
-mid_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(mid_train_inputs, mid_train_targets)
-mid_ran_for_val_preds = mid_ran_for.predict(mid_val_inputs)
-save_model_stats(mid_ran_for_val_preds, mid_val_targets, 'mid_ran_for')
-joblib.dump(mid_ran_for, models_position_models_path/'mid_ran_for.joblib')
+#mid_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(mid_train_inputs, mid_train_targets)
+#mid_ran_for_val_preds = mid_ran_for.predict(mid_val_inputs)
+#save_model_stats(mid_ran_for_val_preds, mid_val_targets, 'mid_ran_for')
+#joblib.dump(mid_ran_for, models_position_models_path/'mid_ran_for.joblib')
 
-fwd_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(fwd_train_inputs, fwd_train_targets)
-fwd_ran_for_val_preds = fwd_ran_for.predict(fwd_val_inputs)
-save_model_stats(fwd_ran_for_val_preds, fwd_val_targets, 'fwd_ran_for')
-joblib.dump(fwd_ran_for, models_position_models_path/'fwd_ran_for.joblib')
+#fwd_ran_for = RandomForestRegressor(max_depth=2, random_state=42).fit(fwd_train_inputs, fwd_train_targets)
+#fwd_ran_for_val_preds = fwd_ran_for.predict(fwd_val_inputs)
+#save_model_stats(fwd_ran_for_val_preds, fwd_val_targets, 'fwd_ran_for')
+#joblib.dump(fwd_ran_for, models_position_models_path/'fwd_ran_for.joblib')
+
+base_models_path = models_path/'base_models'
+base_models_path.mkdir(parents=True, exist_ok=True)
+train_model('initial_model_depth4_estimators200', 4, 200, initial_train_inputs, initial_train_targets, initial_val_inputs, initial_val_targets, base_models_path/'initial_model_depth4_estimators200.joblib')
