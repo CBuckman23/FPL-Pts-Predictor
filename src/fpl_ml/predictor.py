@@ -7,9 +7,6 @@ from pathlib import Path
 
 pd.set_option('display.max_columns', None)
 
-
-player_id = '1'
-
 #Current player data
 #Player history
 #Fixture info
@@ -99,4 +96,16 @@ model = joblib.load(models_path/'base_models'/'initial_model_depth4.joblib')
 predictions = model.predict(inputs)
 players_df['predicted_score'] = list(predictions) + [0]*(len(players_df.index)-len(predictions))
 players_df.sort_values('predicted_score', inplace=True, ascending=False)
+players_df = players_df.reset_index(drop=True)
 print(players_df.head(20))
+
+#Create "Dream Team"
+gk_ids=((players_df['id'].loc[players_df['element_type']==1])[0:2]).to_list()
+def_ids=((players_df['id'].loc[players_df['element_type']==2])[0:5]).to_list()
+mid_ids=((players_df['id'].loc[players_df['element_type']==3])[0:5]).to_list()
+fwd_ids=((players_df['id'].loc[players_df['element_type']==4])[0:3]).to_list()
+
+print(gk_ids, def_ids, mid_ids, fwd_ids)
+team_df=players_df.loc[players_df['id'].isin(gk_ids+def_ids+mid_ids+fwd_ids)]
+team_df=team_df.sort_values('element_type', ascending=True)
+print(team_df.head(15))
